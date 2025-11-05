@@ -1,0 +1,16 @@
+# Temp and compiled files
+*~
+*.agdai
+\#*\#
+.\#*
+
+# Folder for personal use
+/Code/
+/Consegne/
+/Library/
+
+# File for saving emacs state
+.emacs.desktop
+
+# Others
+.directory
