@@ -32,3 +32,22 @@ data Any {A : Set} (P : A → Set) : List A → Set where
 
 _∈_ : ∀ {A : Set} (x : A) (xs : List A) → Set
 x ∈ xs = Any (x ≡_) xs
+
+-- PAIR ------------------------------------------
+data Pair (A : Set) (B : Set) : Set where
+  [[_,_]] : A -> B -> Pair A B
+
+-- MAP & SET -------------------------------------
+data HashMap {A : Set} {B : Set} : List (Pair A B) -> Set where
+  mapEmpty : HashMap []
+  mapCons : ∀{key val any rest}
+    -> ¬(([[ key , any ]]) ∈ rest)
+    --------------------------
+    -> HashMap (([[ key , val ]]) ∷ rest)
+
+data HashSet {A : Set} : List A -> Set where
+  setEmpty : HashSet []
+  setCons : ∀{key rest}
+    -> ¬(key ∈ rest)
+    --------------------------
+    -> HashSet (key ∷ rest)
