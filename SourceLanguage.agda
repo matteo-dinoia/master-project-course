@@ -7,6 +7,9 @@ open import Agda.Builtin.Equality
 
 open import Dependencies
 
+
+
+
 ----------------------------------------------------------------------
 
 Index = Nat
@@ -15,8 +18,7 @@ Index = Nat
 data sName : Set where  
    name : Index -> sName
 
-data sVar : Set where  
-   name : sName -> sVar
+sVar = sName
 
 sReference = Nat
 
@@ -31,7 +33,7 @@ data sType : Set where
   _⇒⊥ : sType -> sType
 
 data sFuncName : Set where
-  name : sName -> sFuncName
+  fun : sName -> sFuncName
 
 -- Have been merged because equivalent
 -- but easier to use here
@@ -40,7 +42,7 @@ data sExpr : Set where
   num : Nat -> sExpr
   abort : sExpr
   ---------------------
-  op : sExpr -> sExpr -> sExpr -- a op b
+  op : (Nat -> Nat -> Nat) -> sExpr -> sExpr -> sExpr -- a op b
   arrRead : sVar -> sExpr -> sExpr -- a[b]
   arrWrite : sVar -> sExpr -> sExpr -> sExpr --a[b] = c
   lett : sVar -> sExpr -> sExpr -> sExpr -- let x = a in b
@@ -63,7 +65,7 @@ data sSubst : Set where
 
 -- Γ=[.] | Γ,x:τ
 data sTypeMapping : Set where
-  _:ₜ_ : sExpr -> sType -> sTypeMapping 
+  _:ₜ_ : Either sExpr sFuncName -> sType -> sTypeMapping
 
 sTypingEnv = List sTypeMapping
 
@@ -75,7 +77,11 @@ sLibrary = List sFunc
 data sProgram : Set where -- prog Ξctx Ξcomp
   prog : sLibrary -> sLibrary -> sProgram 
 
+
+
+
 ----------------------------------------------------------------------
+
 data sEvalCtx : Set where
   [] : sEvalCtx
   opL : sEvalCtx -> sExpr -> sEvalCtx -- K op e
@@ -96,22 +102,72 @@ sStack = List sStackEntry
 sHeap = List Nat
 sRelevant = List sFuncName
 
-data sFlowState : Set where -- Φ
-  f[_,_,_] : sRelevant -> sLibrary -> sStack -> sFlowState  
+record sFlowState : Set where -- Φ
+  constructor f[_,_,_]
+  field
+    ξ : sRelevant
+    Ξ : sLibrary
+    K : sStack
 
-data sStoreMapping : Set where -- Δ
-  m_⇒[_,_,_,_] : sVar -> sReference -> sSandbox -> sPoison -> Nat -> sStoreMapping
+data sArrMapping : Set where -- Δ
+  m_⇒[_,_,_,_] : sVar -> sReference -> sSandbox -> sPoison -> Nat -> sArrMapping
 
-sStore = List sStoreMapping
+sArrays = List sArrMapping
 
-data sMemoryState : Set where -- Ψ
-  m[_,_,_] : sHeap -> sHeap -> sStore -> sMemoryState
+record sMemoryState : Set where -- Ψ
+  constructor m[_,_,_]
+  field
+    Hctx : sHeap
+    Hcomp : sHeap
+    Δ : sArrays
 
-data sState : Set where -- Ω
-  s[_,_,_] : sFlowState -> sSandbox -> sMemoryState -> sState
+record sState : Set where -- Ω
+  constructor s[_,_,_]
+  field
+    Φ : sFlowState
+    t : sSandbox
+    Ψ : sMemoryState
+
+-- My interpretation of H function
+
+data BoundCheck : ∀{A : Set} -> List A -> Nat -> Set₁ where
+  boundZero : ∀ {A : Set}{x : A}{list : List A}
+    -> BoundCheck {A} (x ∷ list) zero
+  boundCons : ∀ {el}{A : Set}{x : A}{list : List A}
+    -> BoundCheck list el
+    -----------------------
+    -> BoundCheck {A} (x ∷ list) (suc el)
+
+_∈dom_ : ∀{A : Set} -> Nat -> List A -> Set₁
+el ∈dom list = BoundCheck list ((len list) - el)
+
+getHeap : sMemoryState -> sSandbox -> sHeap
+getHeap m[ Hctx , Hcomp , Δ ] ctx = Hctx
+getHeap m[ Hctx , Hcomp , Δ ] comp = Hcomp
+
+
+setHeap : sMemoryState -> sSandbox -> sHeap -> sMemoryState
+setHeap Ψ ctx h' = record Ψ { Hctx = h' }
+setHeap Ψ comp h' = record Ψ { Hcomp = h' }
+
+getHeapVal : (heap : sHeap) -> (el : Nat) -> (BoundCheck heap (len(heap) - el)) -> Nat
+getHeapVal heap offset bound = utils heap ((len heap) - offset) bound
+  where
+    utils : (heap : sHeap) -> (el : Nat) -> (BoundCheck heap el) -> Nat
+    utils (x ∷ list) zero boundZero = x
+    utils (x ∷ list) (suc el) (boundCons bound) = utils list el bound
+
+setHeapVal : (heap : sHeap) -> (el : Nat) -> Nat -> (BoundCheck heap (len(heap) - el)) -> sHeap
+setHeapVal heap offset v bound = utils heap ((len heap) - offset) v bound
+  where
+    utils : (heap : sHeap) -> (el : Nat) -> Nat -> (BoundCheck heap el) -> sHeap
+    utils (x ∷ list) zero v boundZero = v ∷ list
+    utils (x ∷ list) (suc el) v (boundCons bound) = x ∷ (utils list el v bound)
+
 
 
 -- TYPING ENVIRONMENT ------------------------------------------------
+
 data InterfaceVar : sType -> Set₁ where
   interfaceNat : InterfaceVar ℕ
 
@@ -147,7 +203,7 @@ data _≡_∘_ : sTypingEnv -> sTypingEnv -> sTypingEnv -> Set₁ where
       ≡ ((foo :ₜ (τ1 ⇒ τ2)) ∷ Γ1) ∘ ((foo :ₜ (τ1 ⇒ τ2)) ∷ Γ2)
 
 
-data noOwnedPtr : sTypingEnv -> Set₁ where
+data noOwnedPtr : sTypingEnv -> Set where
   noOwnedEmpty : noOwnedPtr []
   noOwnedNoPtr1 : ∀ {x τ list}
     -> noOwnedPtr list
@@ -157,7 +213,7 @@ data noOwnedPtr : sTypingEnv -> Set₁ where
 
 -- Use ∈ instead of showing where it is included
 -- Possibly need to be fixed later as x, gamma make no sense
-data _⊢_:ₜ_ : sTypingEnv -> sExpr -> sType -> Set₁ where
+data _⊢_:ₜ_ : sTypingEnv -> Either sExpr sFuncName -> sType -> Set₁ where
   t-var : ∀ {x Γ τ}
     -> (x :ₜ τ) ∈ Γ
     -> noOwnedPtr Γ
@@ -167,86 +223,104 @@ data _⊢_:ₜ_ : sTypingEnv -> sExpr -> sType -> Set₁ where
     -> noOwnedPtr Γ
     -----------------------------
     -> Γ ⊢ n :ₜ ℕ
-  t-op : ∀ {Γ Γ1 Γ2 e1 e2}
-    -> Γ1 ⊢ e1 :ₜ ℕ
-    -> Γ2 ⊢ e2 :ₜ ℕ
+  t-op : ∀ {Γ Γ1 Γ2 e1 e2 func}
+    -> Γ1 ⊢ left e1 :ₜ ℕ
+    -> Γ2 ⊢ left e2 :ₜ ℕ
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (op e1 e2) :ₜ ℕ
+    -> Γ ⊢ left (op func e1 e2) :ₜ ℕ
   t-get : ∀ {Γ Γ1 Γ2 arr offset}
-    -> Γ1 ⊢ (var  arr) :ₜ ref1/2
-    -> Γ2 ⊢ offset :ₜ ℕ
+    -> Γ1 ⊢ left (var  arr) :ₜ ref1/2
+    -> Γ2 ⊢ left offset :ₜ ℕ
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (arrRead arr offset) :ₜ ℕ
+    -> Γ ⊢ left (arrRead arr offset) :ₜ ℕ
   t-set : ∀ {Γ Γ1 Γ2 Γ3 arr offset newVal}
-    -> Γ1 ⊢ (var  arr) :ₜ ref1/2
-    -> Γ2 ⊢ offset :ₜ ℕ
-    -> Γ3 ⊢ newVal :ₜ ℕ
+    -> Γ1 ⊢ left (var  arr) :ₜ ref1/2
+    -> Γ2 ⊢ left offset :ₜ ℕ
+    -> Γ3 ⊢ left newVal :ₜ ℕ
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (arrWrite arr offset newVal) :ₜ ℕ
+    -> Γ ⊢ left (arrWrite arr offset newVal) :ₜ ℕ
   t-let : ∀ {x Γ Γ1 Γ2 τ1 τ2 e1 e2}
-    -> Γ1 ⊢ e1 :ₜ τ1
-    -> ((e1 :ₜ τ1) ∷ Γ2) ⊢ e2 :ₜ τ2
+    -> Γ1 ⊢ left e1 :ₜ τ1
+    -> ((left e1 :ₜ τ1) ∷ Γ2) ⊢ left e2 :ₜ τ2
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (lett x e1 e2) :ₜ τ2
+    -> Γ ⊢ left (lett x e1 e2) :ₜ τ2
   t-new : ∀ {x Γ Γ1 Γ2 e1 e2}
-    -> Γ1 ⊢ e1 :ₜ ℕ
-    -> (((var x) :ₜ ref1) ∷ Γ2) ⊢ e2 :ₜ ℕ
+    -> Γ1 ⊢ left e1 :ₜ ℕ
+    -> ((left (var x) :ₜ ref1) ∷ Γ2) ⊢ left e2 :ₜ ℕ
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (lettNew x e1 e2) :ₜ ℕ
+    -> Γ ⊢ left (lettNew x e1 e2) :ₜ ℕ
   -- Delete don't make sense to me (here is changed)
   t-delete : ∀ {x Γ}
-    -> ((var x) :ₜ ref1) ∈ Γ
+    -> (left (var x) :ₜ ref1) ∈ Γ
     -----------------------------
-    -> Γ ⊢ (delete x) :ₜ ℕ
-  -- Again this is wrong (no correct answer yet)
+    -> Γ ⊢ left (delete x) :ₜ ℕ
   t-call : ∀ {Γ τ1 τ2 foo e}
     -> InterfaceVar τ1
     -> InterfaceVar τ2
-    -- -> Γ ⊢ (fun foo) :ₜ (tarr (τ1 ⇒ τ2))
-    -> Γ ⊢ e :ₜ τ1
+    -> Γ ⊢ right (fun foo) :ₜ (τ1 ⇒ τ2)
+    -> Γ ⊢ left e :ₜ τ1
     -----------------------------
-    -> Γ ⊢ (call foo e) :ₜ τ2
+    -> Γ ⊢ left (call (fun foo) e) :ₜ τ2
   t-ifz : ∀ {Γ Γ1 Γ2 Γ3 τ dec e1 e2}
-    -> Γ1 ⊢ dec :ₜ ℕ
-    -> Γ2 ⊢ e1 :ₜ τ
-    -> Γ3 ⊢ e2 :ₜ τ
+    -> Γ1 ⊢ left dec :ₜ ℕ
+    -> Γ2 ⊢ left e1 :ₜ τ
+    -> Γ3 ⊢ left e2 :ₜ τ
     -> Γ ≡ Γ1 ∘ Γ2
     -----------------------------
-    -> Γ ⊢ (ifz dec e1 e2) :ₜ τ
+    -> Γ ⊢ left (ifz dec e1 e2) :ₜ τ
   t-return : ∀ {Γ τ e}
     -> InterfaceVar τ
-    -> Γ ⊢ e :ₜ τ
+    -> Γ ⊢ left e :ₜ τ
     -----------------------------
-    -> Γ ⊢ (return e) :ₜ (τ ⇒⊥)
+    -> Γ ⊢ left (return e) :ₜ (τ ⇒⊥)
   t-abort : ∀ {Γ τ}
-    -> Γ ⊢ abort :ₜ τ
+    -> Γ ⊢ left abort :ₜ τ
+
+
 
 
 --LIBRARY -----------------------------------------------------------------
--- _↓=_ currently broken as it mix the typing of function and of expression
-{- 
-projectLibrary : sLibrary -> sTypingEnv 
-projectLibrary [] = []
-projectLibrary ((fun foo on x :ₜ type := exp) ∷ list) =
-  ((res (valid (var  foo))) :ₜ (tarr type) ∷ projectLibrary list)
--}
+data _↓=_ : sLibrary -> sTypingEnv -> Set where -- Ξ ↓= Γ
+  p-empty : [] ↓= []
+  p-cons : ∀ {foo x τ1 τ2 exp lib projected}
+    -> lib ↓= projected
+    ------------------------------------
+    ->((fun foo on x :ₜ τ1 ⇒ τ2 := exp) ∷ lib) ↓= (((right foo) :ₜ (τ1 ⇒ τ2)) ∷ projected)
 
 dom : sLibrary -> List sFuncName
 dom [] = []
 dom ((fun foo on x :ₜ t1 ⇒ t2 := exp) ∷ list) = foo ∷ dom list
 
 -- NEED TO DEFINE SETS
--- _∪_ : sLibrary -> sLibrary -> sLibrary
--- a ∪ [] = a
--- (x ∷ a) ∪ (x ∷ b) = x ∷ (a ∪ b)
--- a ∪ (x ∷ b) = x ∷ (a ∪ b)
+{-
+_∪_ : ∀ {B : Set} -> List (Pair Nat B) -> List (Pair Nat B) -> List (Pair Nat B) 
+[] ∪ b = b
+(( key , val ) ∷ a) ∪ b with (key ∈ℕₘ? b)
+... | no ncont = {!a!}
+... | yes cont = {!!}
 
--- _⋈_ : Library -> Library -> Library
+
+_∪_ : ∀ {B : Set} -> HashMap Nat B -> HashMap Nat B -> HashMap Nat B
+(map [] proof) ∪ b = b
+(map ((key , val) ∷ list1) (mapCons _ subproof1)) ∪ m2@(map list2 proof2)
+           with (key ∈ℕₘ? list2)
+... | no ncont = (map list1 subproof1) ∪ (map ((key , val) ∷ list2) (mapCons ncont proof2))
+... | yes cont = (map list1 subproof1) ∪ m2
+-}
+
+-- a ∪ (x ∷ b) = x ∷ (a ∪ b)
+-- Any (λ { (key2 , _) → key ≡ key2 }) list2 → ⊥
+-- Any (λ { (key2 , _) → key ≡ key2 }) list2 → ⊥
+
+
+-- Broken for now but to skip is implemented as such
+_⋈_ : sLibrary -> sLibrary -> sLibrary
+a ⋈ b = a ++ b
 
 -- again "t, typing" does not make sense
 data _⊢_ok : sTypingEnv -> sLibrary -> Set₁ where
@@ -256,84 +330,225 @@ data _⊢_ok : sTypingEnv -> sLibrary -> Set₁ where
     -> InterfaceVar τ1
     -> InterfaceVar τ2
     -> Γ ⊢ Ξ ok
-    -> (((var x) :ₜ τ1) ∷ Γ) ⊢ e :ₜ (τ2 ⇒⊥)
+    -> ((left (var x) :ₜ τ1) ∷ Γ) ⊢ left e :ₜ (τ2 ⇒⊥)
     -------------------------------
     -> Γ ⊢ ((fun foo on x :ₜ τ1 ⇒ τ2 := e) ∷ Ξ) ok
 
+
+
+
 -- EVAL_CTX -----------------------------------------
+
 data _⊢ₖ_:ₜ_ : sTypingEnv -> sEvalCtx -> sType -> Set₁ where
   et-[] : ∀ {Γ τ}
     -> Γ ⊢ₖ [] :ₜ (τ ⇒ τ)
   et-opL : ∀ {Γ v K τ}
-    -> Γ ⊢ v :ₜ ℕ
+    -> Γ ⊢ left v :ₜ ℕ
     -> Γ ⊢ₖ K :ₜ (τ ⇒ ℕ)
     -------------------------------
     -> Γ ⊢ₖ (opL K v) :ₜ (τ ⇒ ℕ)
   et-opR : ∀ {Γ v K τ}
-    -> Γ ⊢ v :ₜ ℕ
+    -> Γ ⊢ left v :ₜ ℕ
     -> Γ ⊢ₖ K :ₜ (τ ⇒ ℕ)
     -------------------------------
     -> Γ ⊢ₖ (opR v K) :ₜ (τ ⇒ ℕ)
   et-get : ∀ {Γ x K τ}
-    -> Γ ⊢ (var x) :ₜ ref1/2
+    -> Γ ⊢ left (var x) :ₜ ref1/2
     -> Γ ⊢ₖ K :ₜ (τ ⇒ ℕ)
     -------------------------------
     -> Γ ⊢ₖ (arrRead x K) :ₜ (τ ⇒ ℕ)
   -- Paper is wrong for the 2 set
   et-setR : ∀ {Γ K x τ v}
-    -> Γ ⊢ (var x) :ₜ ref1/2
-    -> Γ ⊢ v :ₜ ℕ
+    -> Γ ⊢ left (var x) :ₜ ref1/2
+    -> Γ ⊢ left v :ₜ ℕ
     -> Γ ⊢ₖ K :ₜ (τ ⇒ ℕ)
     -------------------------------
     -> Γ ⊢ₖ (arrWriteR x v K) :ₜ (τ ⇒ ℕ)
   et-setL : ∀ {Γ K x τ v}
-    -> Γ ⊢ (var x) :ₜ ref1/2
+    -> Γ ⊢ left (var x) :ₜ ref1/2
     -> Γ ⊢ₖ K :ₜ (τ ⇒ ℕ)
-    -> Γ ⊢ v :ₜ ℕ
+    -> Γ ⊢ left v :ₜ ℕ
     -------------------------------
     -> Γ ⊢ₖ (arrWriteL x K v) :ₜ (τ ⇒ ℕ)
   et-let : ∀ {Γ K x τ1 τ2 τ3 e}
     -> Γ ⊢ₖ K :ₜ (τ1 ⇒ τ2)
-    -> (((var x) :ₜ τ2) ∷ Γ) ⊢ e :ₜ τ3
+    -> ((left (var x) :ₜ τ2) ∷ Γ) ⊢ left e :ₜ τ3
     -------------------------------
     -> Γ ⊢ₖ (lett x K e) :ₜ (τ1 ⇒ τ3)
   et-new : ∀ {Γ K x τ1 τ2 e}
     -> Γ ⊢ₖ K :ₜ (τ1 ⇒ ℕ)
-    -> (((var x) :ₜ ref1) ∷ Γ) ⊢ e :ₜ τ2
+    -> ((left (var x) :ₜ ref1) ∷ Γ) ⊢ left e :ₜ τ2
     -------------------------------
     -> Γ ⊢ₖ (lettNew x K e) :ₜ (τ1 ⇒ τ2)
   et-ifz : ∀ {Γ K τ1 τ2 e1 e2}
     -> Γ ⊢ₖ K :ₜ (τ1 ⇒ ℕ)
-    -> Γ ⊢ e1 :ₜ τ2
-    -> Γ ⊢ e2 :ₜ τ2
+    -> Γ ⊢ left e1 :ₜ τ2
+    -> Γ ⊢ left e2 :ₜ τ2
     -------------------------------
     -> Γ ⊢ₖ (ifz K e1 e2) :ₜ (τ1 ⇒ τ2)
-  -- No correct answer yet
   et-call : ∀ {Γ K τ1 τ2 τ3 foo}
     -> Γ ⊢ₖ K :ₜ (τ1 ⇒ τ2)
-    -- need foo t2 -> t3
+    -> Γ ⊢ right (fun foo) :ₜ (τ2 ⇒ τ3)
     -------------------------------
-    -> Γ ⊢ₖ (call foo K) :ₜ (τ1 ⇒ τ3)
+    -> Γ ⊢ₖ (call (fun foo) K) :ₜ (τ1 ⇒ τ3)
   et-ret : ∀ {Γ K τ1 τ2}
     -> Γ ⊢ₖ K :ₜ (τ1 ⇒ τ2)
     -------------------------------
     -> Γ ⊢ₖ (return K) :ₜ (τ1 ⇒ (τ2 ⇒⊥))
 
 
--- ⊢ prog Ξctx Ξcomp ⊣ Ξ, ξ  miss bowtie
-
--- Need Gamma to contains function types
--- data _⊢ₗₛ_:ₜ_ : sLibrary -> sStore -> sTypingEnv -> Set₁ where
---  tempty-Δ : ∀ {Ξ Γ}
---    -> Ξ ↓= Γ
---    ------------------------
---    -> Ξ ⊢ₗₛ ? :ₜ Γ
 
 
--- need library yield
--- data ⊢_▷_:ₜ_ : sState -> sExpr -> sType -> Set₁ where
---   t-prog-runtime : ∀ {Ξ Δ Γ e τ}
---    -> Ξ ⊢ \
+-- SUBSTITUTION ----------------------------------------------------
+-- TODO Missing case of not fresh
+_[_/_] : sExpr -> sExpr -> sVar -> sExpr
+-- Substitution cases
+var y@(name ny) [ v / x@(name nx) ] with nx ≡ℕ? ny -- Same var?
+... | yes eq = v     -- change
+... | no neq = var x -- don't change
+-- Particular cases (assume there is shadowing)
+lett y@(name ny) e1 e2 [ v / x@(name nx) ] with nx ≡ℕ? ny
+... | yes eq = lett y e1 e2
+... | no neq = lett y (e1 [ v / x ]) (e2 [ v / x ])
+lettNew y@(name ny) e1 e2 [ v / x@(name nx) ] with nx ≡ℕ? ny
+... | yes eq = lettNew y e1 e2 
+... | no neq = lettNew y (e1 [ v / x ]) (e2 [ v / x ])
+-- Recursive substitution
+op f e1 e2 [ v / x ] = op f (e1 [ v / x ]) (e2 [ v / x ])
+ifz e0 e1 e2 [ v / x ] = ifz (e0 [ v / x ]) (e1 [ v / x ]) (e2 [ v / x ])
+return e [ v / x ] = return (e [ v / x ])
+call foo e [ v / x ] = call foo (e [ v / x ])
+arrRead y e [ v / x ] = arrRead y (e [ v / x ])
+arrWrite y e1 e2 [ v / x ] = arrWrite y (e1 [ v / x ]) (e2 [ v / x ])
+-- No substitution
+delete y [ v / x ] = delete y
+num n [ v / x ] = num n
+abort [ v / x ] = abort
+
+
+
+
+-- [RUNTIME] PROGRAM TYPECHECK --------------------------------------
+data _⊢ₛ_:ₜ_ : sLibrary -> sArrays -> sTypingEnv -> Set where
+  s-Δ-empty : ∀ {Ξ Γ}
+    -> Ξ ↓= Γ
+    --------------
+    -> Ξ ⊢ₛ [] :ₜ Γ
+  s-ref1 : ∀ {Ξ Δ Γ x l t n}
+    ->  Ξ ⊢ₛ Δ :ₜ Γ
+    --------------
+    -> Ξ ⊢ₛ m x ⇒[ l , t , normal , n ] ∷ Δ :ₜ (((left (var x)) :ₜ ref1) ∷ Γ)
+  s-ref1-poison : ∀ {Ξ Δ Γ x l t n}
+    ->  Ξ ⊢ₛ Δ :ₜ Γ
+    --------------
+    -> Ξ ⊢ₛ m x ⇒[ l , t , poisoned , n ] ∷ Δ :ₜ Γ
+
+main : sName
+main = name 0
+
+-- miss bowtie (assume distinct)
+data ⊢prog_,_⊣_,_ : sLibrary -> sLibrary -> sLibrary -> sRelevant -> Set₁ where
+  t-prog : ∀ {Ξ Ξctx Ξcomp Γ}
+    -> Ξctx ⋈ Ξcomp ≡ Ξ
+    -> Ξ ↓= Γ
+    -> Γ ⊢ Ξ ok
+    -> Γ ⊢ right (fun main) :ₜ (ℕ ⇒ ℕ) -- this also contains main ∈ dom Γ
+    ----------------------
+    -> ⊢prog Ξctx , Ξcomp ⊣ Ξ , (dom Ξcomp)
+
+data ⊢_▷_:ₜ_ : sState -> Either sExpr sFuncName -> sType -> Set₁ where
+  t-runtime : ∀ {Ξ Γ Δ τ e ξ K t Hctx Hcomp}
+    -> Ξ ⊢ₛ Δ :ₜ Γ
+    -> Γ ⊢ e :ₜ τ
+    ----------------------
+    -> ⊢ s[ f[ ξ , Ξ , K ] , t , m[ Hctx , Hcomp , Δ ] ] ▷ e :ₜ τ
+
+
+
+
+-- DYNAMIC SEMANTIC ---------------------------------------
+data sContextSwitch : Set where
+  sw? : sContextSwitch
+  sw! : sContextSwitch
+  sw∅ : sContextSwitch
+
+
+data sBaseEvent : Set where
+  alloc : Nat -> Nat -> sBaseEvent
+  dealloc : Nat -> sBaseEvent
+  get : Nat -> Nat -> sBaseEvent -- HELP both nat
+  set : Nat -> Nat -> Nat -> sBaseEvent
+  call : sContextSwitch -> sFuncName -> sVar -> sBaseEvent
+  ret : sContextSwitch -> sVar -> sBaseEvent
+  start : sBaseEvent
+  end : sVar -> sBaseEvent
+
+data sEvent : Set where
+  empty : sEvent
+  stuck : sEvent
+  _,_ : sBaseEvent -> sSandbox -> sEvent 
+
+data _▷_-[_]->_▷_ : sState -> sExpr -> sEvent -> sState -> sExpr -> Set₂ where
+  e-op : ∀ {n1 n2 n3 Ω func}
+    -> func n1 n2 ≡ n3 -- n1 op n2 = n3
+    ----------------------------
+    -> Ω ▷ (op func (num n1) (num n2) ) -[ empty ]-> Ω ▷ (num n3)
+  e-get-∈ : ∀ {t Φ x n l ρ m Ψ}
+    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (bound : (l + n) ∈dom  (getHeap Ψ t))
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ arrRead x (num n)
+          -[ (get l n) , t ]->
+          s[ Φ , t , Ψ ] ▷ (num (getHeapVal (getHeap Ψ t) (l + n) bound))
+  e-get-∉ :  ∀ {t Φ x n l ρ m Ψ}
+    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (((l + n) ∈dom  (getHeap Ψ t)) -> ⊥) -- equal to neg (¬)
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ arrRead x (num n)  -[ (get l n) , t ]->  s[ Φ , t , Ψ ] ▷ (num 1729) --Why
+  e-set-∈ : ∀ {t Φ x n l ρ m Ψ v Ht' Ψ'}
+    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (bound : (l + n) ∈dom  (getHeap Ψ t))
+    -> Ht' ≡ setHeapVal (getHeap Ψ t) (l + n) v bound  -- Ψ.Ht[l + n <- v]
+    -> Ψ' ≡ (setHeap Ψ t Ht') -- Ψ' = Ψ[Ht <- Ht']
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ arrWrite x (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
+  e-set-∉ : ∀ {t Φ x n l ρ m Ψ v Ψ'}
+    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (((l + n) ∈dom  (getHeap Ψ t)) -> ⊥) -- neg
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ arrWrite x (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
+  e-let : ∀ {Ω e f x}
+    ----------------------------
+    -> Ω ▷ (lett x f e)  -[ empty ]->  Ω ▷ ((e [ f / x ]))
+  e-delete : ∀ {t Φ x l m Ψ Ψ'}
+    -> (m x ⇒[ l , t , normal , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (m x ⇒[ l , t , poisoned , m ]) ∈ (sMemoryState.Δ Ψ')
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ delete x  -[ (dealloc l) , t ]->  s[ Φ , t , Ψ' ] ▷ (num 0)
+  -- TODO strongly reinvented
+  {-e-new : ∀ {t Φ x l m Ψ Ψ' n e}
+    ----------------------------
+    -> s[ Φ , t , Ψ ] ▷ lettNew x (num n) e  -[ (alloc l n) , t ]->  s[ Φ , t , Ψ' ] ▷ e  -- so-sub
+  -}
+  e-ifz-true : ∀{Ω e1 e2}
+    -> Ω ▷ (ifz (num 0) e1 e2 ) -[ empty ]-> Ω ▷ e1
+  e-ifz-false : ∀{Ω e1 e2 n}
+    -> Ω ▷ (ifz (num (suc n)) e1 e2 ) -[ empty ]-> Ω ▷ e2
+  -- TODO
+  --e-abort : ∀{Ω e2}
+  --  -> Ω ▷ abort -[ stuck ]-> Ω ▷ abort
+
+
+data  _▷_[_]-[_]->_▷_[_] : sState -> sExpr -> sEvalCtx -> sEvent
+                         -> sState -> sExpr -> sEvalCtx -> Set₂ where
+-- TODO need to assum
+data  _▷_[_]-[_]->*_▷_[_] : sState -> sExpr -> sEvalCtx -> List sEvent
+                         -> sState -> sExpr -> sEvalCtx -> Set₂ where
+-- TODO
+
+
+-- LEMMA 23
+-- lemma23 : ∀{Ξ Ξ₁ Ξ₂} -> 
 
 
 -- Progress
