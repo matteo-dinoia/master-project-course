@@ -1,0 +1,246 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{13}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{}, \showDOI{}, and \showURL{}.  The latter two
+%%% do not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showDOI}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showDOI #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showDOI      \undefined \def \showDOI       #1{#1}\fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+
+\bibitem[Abate et~al\mbox{.}(2021)]%
+        {abate2021extacc}
+\bibfield{author}{\bibinfo{person}{Carmine Abate}, \bibinfo{person}{Roberto
+  Blanco}, \bibinfo{person}{\c{S}tefan Ciob\^{a}c\u{a}},
+  \bibinfo{person}{Adrien Durier}, \bibinfo{person}{Deepak Garg},
+  \bibinfo{person}{C\u{a}t\u{a}lin Hri\c{t}cu}, \bibinfo{person}{Marco
+  Patrignani}, \bibinfo{person}{\'{E}ric Tanter}, {and}
+  \bibinfo{person}{J\'{e}r\'{e}my Thibault}.} \bibinfo{year}{2021}\natexlab{}.
+\newblock \showarticletitle{An Extended Account of Trace-Relating Compiler
+  Correctness and Secure Compilation}.
+\newblock \bibinfo{journal}{\emph{ACM Trans. Program. Lang. Syst.}}
+  \bibinfo{volume}{43}, \bibinfo{number}{4}, Article \bibinfo{articleno}{14}
+  (\bibinfo{date}{nov} \bibinfo{year}{2021}), \bibinfo{numpages}{48}~pages.
+\newblock
+\showISSN{0164-0925}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/3460860}
+\showDOI{\tempurl}
+
+
+\bibitem[Abate et~al\mbox{.}(2019)]%
+        {abate2019jour}
+\bibfield{author}{\bibinfo{person}{Carmine Abate}, \bibinfo{person}{Roberto
+  Blanco}, \bibinfo{person}{Deepak Garg}, \bibinfo{person}{Catalin Hritcu},
+  \bibinfo{person}{Marco Patrignani}, {and} \bibinfo{person}{Jérémy
+  Thibault}.} \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{Journey Beyond Full Abstraction: Exploring Robust
+  Property Preservation for Secure Compilation}. In
+  \bibinfo{booktitle}{\emph{2019 IEEE 32nd Computer Security Foundations
+  Symposium (CSF)}}. \bibinfo{pages}{256--25615}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1109/CSF.2019.00025}
+\showDOI{\tempurl}
+
+
+\bibitem[Almeida et~al\mbox{.}(2017)]%
+        {almeida2017jasmin}
+\bibfield{author}{\bibinfo{person}{Jos\'{e}~Bacelar Almeida},
+  \bibinfo{person}{Manuel Barbosa}, \bibinfo{person}{Gilles Barthe},
+  \bibinfo{person}{Arthur Blot}, \bibinfo{person}{Benjamin Gr\'{e}goire},
+  \bibinfo{person}{Vincent Laporte}, \bibinfo{person}{Tiago Oliveira},
+  \bibinfo{person}{Hugo Pacheco}, \bibinfo{person}{Benedikt Schmidt}, {and}
+  \bibinfo{person}{Pierre-Yves Strub}.} \bibinfo{year}{2017}\natexlab{}.
+\newblock \showarticletitle{Jasmin: High-Assurance and High-Speed
+  Cryptography}. In \bibinfo{booktitle}{\emph{Proceedings of the 2017 ACM
+  SIGSAC Conference on Computer and Communications Security}} (Dallas, Texas,
+  USA) \emph{(\bibinfo{series}{CCS '17})}. \bibinfo{publisher}{Association for
+  Computing Machinery}, \bibinfo{address}{New York, NY, USA},
+  \bibinfo{pages}{1807–1823}.
+\newblock
+\showISBNx{9781450349468}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/3133956.3134078}
+\showDOI{\tempurl}
+
+
+\bibitem[Arm(2020)]%
+        {arm-refman}
+\bibfield{author}{\bibinfo{person}{Arm}.} \bibinfo{year}{2020}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Arm\textregistered A-profile Architecture
+  Registers}}.
+\newblock
+\newblock
+\shownote{Accessed: 2023-06-09}.
+
+
+\bibitem[Barthe et~al\mbox{.}(2018)]%
+        {barthe2018sec}
+\bibfield{author}{\bibinfo{person}{Gilles Barthe}, \bibinfo{person}{Benjamin
+  Grégoire}, {and} \bibinfo{person}{Vincent Laporte}.}
+  \bibinfo{year}{2018}\natexlab{}.
+\newblock \showarticletitle{Secure Compilation of Side-Channel Countermeasures:
+  The Case of Cryptographic “Constant-Time”}. In
+  \bibinfo{booktitle}{\emph{2018 IEEE 31st Computer Security Foundations
+  Symposium (CSF)}}. \bibinfo{pages}{328--343}.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1109/CSF.2018.00031}
+\showDOI{\tempurl}
+
+
+\bibitem[Cauligi et~al\mbox{.}(2019)]%
+        {cauligi2019fact}
+\bibfield{author}{\bibinfo{person}{Sunjay Cauligi}, \bibinfo{person}{Gary
+  Soeller}, \bibinfo{person}{Brian Johannesmeyer}, \bibinfo{person}{Fraser
+  Brown}, \bibinfo{person}{Riad~S. Wahby}, \bibinfo{person}{John Renner},
+  \bibinfo{person}{Benjamin Gr\'{e}goire}, \bibinfo{person}{Gilles Barthe},
+  \bibinfo{person}{Ranjit Jhala}, {and} \bibinfo{person}{Deian Stefan}.}
+  \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{FaCT: A DSL for Timing-Sensitive Computation}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 40th ACM SIGPLAN Conference on
+  Programming Language Design and Implementation}} (Phoenix, AZ, USA)
+  \emph{(\bibinfo{series}{PLDI 2019})}. \bibinfo{publisher}{Association for
+  Computing Machinery}, \bibinfo{address}{New York, NY, USA},
+  \bibinfo{pages}{174–189}.
+\newblock
+\showISBNx{9781450367127}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/3314221.3314605}
+\showDOI{\tempurl}
+
+
+\bibitem[Fabian et~al\mbox{.}(2022)]%
+        {fabian2022automatic}
+\bibfield{author}{\bibinfo{person}{Xaver Fabian}, \bibinfo{person}{Marco
+  Patrignani}, {and} \bibinfo{person}{Marco Guarnieri}.}
+  \bibinfo{year}{2022}\natexlab{}.
+\newblock \showarticletitle{Automatic Detection of Speculative Execution
+  Combinations}. In \bibinfo{booktitle}{\emph{Proceedings of the 29th ACM
+  Conference on Computer and Communications Security}}
+  \emph{(\bibinfo{series}{CCS 2022})}. \bibinfo{publisher}{ACM}.
+\newblock
+
+
+\bibitem[Intel(2023)]%
+        {intel-refman}
+\bibfield{author}{\bibinfo{person}{Intel}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Intel\textregistered 64 and IA-32
+  Architectures Software Developer Manual}}.
+\newblock
+\newblock
+\shownote{Acccessed: 2023-06-09}.
+
+
+\bibitem[Jim et~al\mbox{.}(2002)]%
+        {jim2002cyclone}
+\bibfield{author}{\bibinfo{person}{Trevor Jim}, \bibinfo{person}{J.~Gregory
+  Morrisett}, \bibinfo{person}{Dan Grossman}, \bibinfo{person}{Michael~W.
+  Hicks}, \bibinfo{person}{James Cheney}, {and} \bibinfo{person}{Yanling
+  Wang}.} \bibinfo{year}{2002}\natexlab{}.
+\newblock \showarticletitle{Cyclone: A Safe Dialect of C}. In
+  \bibinfo{booktitle}{\emph{USENIX Annual Technical Conference, General
+  Track}}.
+\newblock
+
+
+\bibitem[Michael et~al\mbox{.}(2023)]%
+        {michael2023mswasm}
+\bibfield{author}{\bibinfo{person}{Alexandra~E. Michael},
+  \bibinfo{person}{Anitha Gollamudi}, \bibinfo{person}{Jay Bosamiya},
+  \bibinfo{person}{Evan Johnson}, \bibinfo{person}{Aidan Denlinger},
+  \bibinfo{person}{Craig Disselkoen}, \bibinfo{person}{Conrad Watt},
+  \bibinfo{person}{Bryan Parno}, \bibinfo{person}{Marco Patrignani},
+  \bibinfo{person}{Marco Vassena}, {and} \bibinfo{person}{Deian Stefan}.}
+  \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{MSWasm: Soundly Enforcing Memory-Safe Execution of
+  Unsafe Code}.
+\newblock \bibinfo{journal}{\emph{Proc. ACM Program. Lang.}}
+  \bibinfo{volume}{7}, \bibinfo{number}{POPL}, Article \bibinfo{articleno}{15}
+  (\bibinfo{date}{jan} \bibinfo{year}{2023}), \bibinfo{numpages}{30}~pages.
+\newblock
+\urldef\tempurl%
+\url{https://doi.org/10.1145/3571208}
+\showDOI{\tempurl}
+
+
+\bibitem[Nagarakatte et~al\mbox{.}(2009)]%
+        {nagarakatte2009soft}
+\bibfield{author}{\bibinfo{person}{Santosh Nagarakatte},
+  \bibinfo{person}{Jianzhou Zhao}, \bibinfo{person}{Milo~M.K. Martin}, {and}
+  \bibinfo{person}{Steve Zdancewic}.} \bibinfo{year}{2009}\natexlab{}.
+\newblock \showarticletitle{SoftBound: Highly Compatible and Complete Spatial
+  Memory Safety for c}.
+\newblock \bibinfo{journal}{\emph{SIGPLAN Not.}} \bibinfo{volume}{44},
+  \bibinfo{number}{6} (\bibinfo{date}{jun} \bibinfo{year}{2009}),
+  \bibinfo{pages}{245–258}.
+\newblock
+\showISSN{0362-1340}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/1543135.1542504}
+\showDOI{\tempurl}
+
+
+\bibitem[Nagarakatte et~al\mbox{.}(2010)]%
+        {nagarakatte2010cets}
+\bibfield{author}{\bibinfo{person}{Santosh Nagarakatte},
+  \bibinfo{person}{Jianzhou Zhao}, \bibinfo{person}{Milo~M.K. Martin}, {and}
+  \bibinfo{person}{Steve Zdancewic}.} \bibinfo{year}{2010}\natexlab{}.
+\newblock \showarticletitle{CETS: Compiler Enforced Temporal Safety for C}.
+\newblock \bibinfo{journal}{\emph{SIGPLAN Not.}} \bibinfo{volume}{45},
+  \bibinfo{number}{8} (\bibinfo{date}{jun} \bibinfo{year}{2010}),
+  \bibinfo{pages}{31–40}.
+\newblock
+\showISSN{0362-1340}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/1837855.1806657}
+\showDOI{\tempurl}
+
+
+\bibitem[Necula et~al\mbox{.}(2005)]%
+        {necula2005ccured}
+\bibfield{author}{\bibinfo{person}{George~C. Necula}, \bibinfo{person}{Jeremy
+  Condit}, \bibinfo{person}{Matthew Harren}, \bibinfo{person}{Scott McPeak},
+  {and} \bibinfo{person}{Westley Weimer}.} \bibinfo{year}{2005}\natexlab{}.
+\newblock \showarticletitle{CCured: Type-Safe Retrofitting of Legacy Software}.
+\newblock \bibinfo{journal}{\emph{ACM Trans. Program. Lang. Syst.}}
+  \bibinfo{volume}{27}, \bibinfo{number}{3} (\bibinfo{date}{may}
+  \bibinfo{year}{2005}), \bibinfo{pages}{477–526}.
+\newblock
+\showISSN{0164-0925}
+\urldef\tempurl%
+\url{https://doi.org/10.1145/1065887.1065892}
+\showDOI{\tempurl}
+
+
+\end{thebibliography}

@@ -1,0 +1,138 @@
+% Fixing: Too many math alphabets used in version normal.
+\newcommand\hmmax{0}
+\newcommand\bmmax{0}
+\documentclass[a4paper,12pt]{article}
+\usepackage[left=1.0cm,top=1.5cm,right=1.0cm,bottom=1.5cm]{geometry}
+\usepackage{parskip}
+
+% https://tex.stackexchange.com/questions/648845/sans-serif-uppercase-greek-no-longer-showing-in-acmart
+\DeclareMathAlphabet{\mathsf}{OT1}{LibertinusSans-LF}{m}{n}
+\SetMathAlphabet{\mathsf}{bold}{OT1}{LibertinusSans-LF}{bx}{n}
+\DeclareMathAlphabet{\mathtt}{OT1}{lmtt}{m}{n}
+\SetMathAlphabet{\mathtt}{bold}{OT1}{lmtt}{bx}{n}
+
+\input{cmds.tex}
+
+\loadglsentries{acronyms}
+\makeglossaries
+
+\title{Secure Composition of Robust and Optimising Compilers}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% context
+To ensure that secure applications do not leak their secrets, they are required to uphold several security properties such as spatial and temporal memory safety, cryptographic constant time, as well as speculative safety.
+% need
+Existing work shows how to enforce these properties individually, in an architecture-independent way, by using secure compiler passes that each focus on an individual property.
+% task
+Unfortunately, given two secure compiler passes that each preserve a possibly different security property, it is unclear what kind of security property is preserved by the composition of those secure compiler passes.
+%there is no way to tell what kind of security property will the composition of those secure compilers preserve.
+
+% object
+This paper is the first to study what security properties are preserved across the composition of different secure compiler passes.
+% findings
+Starting from a general theory of property composition for security-relevant properties (such as the aforementioned ones), this paper formalises a theory of composition of secure compilers.
+Then, it showcases this theory on a secure multi-pass compiler that preserves the aforementioned security-relevant properties.
+% conclusion
+Crucially, this paper derives the security of the multi-pass compiler from the composition of the security properties preserved by its individual passes, which include security-preserving as well as optimisation passes.
+% 
+From an engineering perspective, this is the desirable approach to building secure compilers.
+\begin{center}\small\it
+	{This paper uses syntax highlighting accessible to both colourblind and black \& white readers.}
+\end{center}
+\end{abstract}
+
+\appendix
+
+\section{Background}
+
+\input{tex/preliminaries}
+\input{tex/background/sat}
+\input{tex/background/propmaps}
+\input{tex/background/rp}
+
+\input{tex/compo}
+
+%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%
+\section{Case Study}\label{sec-cs}
+This part instantiates the previously presented theory. 
+\Cref{subsec-cs-properties} presents all properties. 
+
+\input{tex/properties}
+\input{tex/monitors}
+
+\input{tex/pls/rust}
+\input{tex/pls/cepees}
+
+%%%%%%%%%%%%%
+
+\subsection{Compiler from $\src{RusT}$ to $\irl{CePeEs}$}\label{subsec-rust-to-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-rust-to-cepees-seccomp}
+placeholder
+
+\subsection{Bounds-Check Instrumentation in $\irl{CePeEs}$}\label{subsec-softbounds-in-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-softbounds-cepees-seccomp}
+placeholder
+
+\subsection{Improved Compiler from $\src{RusT}$ to $\irl{CePeEs}$}\label{subsec-improved-rust-to-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-improved-rust-to-cepees-seccomp}
+placeholder
+
+\subsection{Dead Code Elimination in $\irl{CePeEs}$}\label{subsec-dce-in-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-dce-cepees-seccomp}
+placeholder
+
+\subsection{Constant Folding in $\irl{CePeEs}$}\label{subsec-cf-in-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-cf-cepees-seccomp}
+placeholder
+
+\subsection{Optimising Compiler from $\src{RusT}$ to $\irl{CePeEs}$}\label{subsec-optimising-rust-to-cepees}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-optimising-rust-to-cepees-seccomp}
+placeholder
+
+
+\input{tex/pls/a}
+
+\subsection{Compiler from $\irl{CePeEs}$ to $\obj{A}$}\label{subsec-cepees-to-a}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-cepees-to-a-seccomp}
+placeholder
+
+\subsection{Compiler from $\src{RusT}$ to $\obj{A}$}\label{subsec-rust-to-a}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-rust-to-a-seccomp}
+placeholder
+
+\input{tex/pls/spa}
+
+%%%%%%%%%%%%
+
+\subsection{Compiler from $\obj{A}$ to $\ird{SpA}$}\label{subsec-a-to-spa}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-a-to-spa-seccomp}
+placeholder
+
+\subsection{Compiler from $\src{RusT}$ to $\ird{SpA}$}\label{subsec-rust-to-spa}
+placeholder
+\subsubsection{Secure Compiler}\label{subsec-rust-to-spa-seccomp}
+placeholder
+
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{main}
+
+\printglossary
+
+\end{document}
+\endinput

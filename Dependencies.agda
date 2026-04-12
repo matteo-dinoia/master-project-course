@@ -93,37 +93,68 @@ el ∈ℕ? (x ∷ list) with el ∈ℕ? list | el ≡ℕ? x
 -- PAIR ------------------------------------------
 Pair = _∧_
 
+pairLeft : ∀ {A B} -> (Pair A B) -> A
+pairLeft (a , _) = a
+
+pairRight : ∀ {A B} -> (Pair A B) -> A
+pairRight (a , _) = a
+
 -- EITHER ----------------------------------------
 data Either (A B : Set) : Set where
   left : A -> Either A B
   right : B -> Either A B
 
 -- MAP & SET -------------------------------------
-_∈ₘₗ_ : ∀ {A B : Set} (x : A) (xs : List (Pair A B)) → Set
-key ∈ₘₗ list = Any (λ {(key2 , _) → (key ≡ key2)}) list
+Map : ∀ (B : Set) -> Set
+Map B = List (Pair Nat B)
 
-data IsHashMap {A B : Set} : List (Pair A B) -> Set where
-  [] : IsHashMap []
-  mapCons : ∀ {key : A} {val : B} {rest : List (Pair A B)}
-    -> ¬(key ∈ₘₗ rest)
-    -> IsHashMap rest
-    --------------------------
-    -> IsHashMap (( key , val ) ∷ rest)
+_∈ₘ_ : ∀ {B : Set} (x : Nat) (xs : Map B) → Set
+key ∈ₘ list = Any (λ {(key2 , _) → (key ≡ key2)}) list
 
-data HashMap (A B : Set) : Set where
-  map : (list : List (Pair A B)) -> IsHashMap list -> HashMap A B 
-
-_∈ₘ_ : ∀ {A B : Set} (x : A) (xs : HashMap A B) → Set
-key ∈ₘ map list proof = key ∈ₘₗ list
 
 -- For now assume key is index (is valid assuption)
-_∈ℕₘ?_ : ∀ {B} -> (el : Nat) (map : List (Pair Nat B)) -> Decidible (el ∈ₘₗ map)
-el ∈ℕₘ? [] = no λ ()
-el ∈ℕₘ? ((key , val) ∷ list) with el ∈ℕₘ? list | el ≡ℕ? key
+_∈ₘ?_ : ∀ {B : Set} -> (el : Nat) (map : Map B) -> Decidible (el ∈ₘ map)
+el ∈ₘ? [] = no λ ()
+el ∈ₘ? ((key , val) ∷ list) with el ∈ₘ? list | el ≡ℕ? key
 ... | yes eql | _      = yes (anyThere eql)
 ... | no neql | no neq = no λ { (anyHere eq) → neq eq ; (anyThere eql) → neql eql}
 ... | no neql | yes eq = yes (anyHere eq)
 
+
+data _∩ₗ_=∅ {B : Set} : Map B -> Map B -> Set where
+  [] : ∀{list : Map B} -> ([] ∩ₗ list =∅)
+  distinctCons : ∀ {key : Nat} {value : B} {rest1 : Map B} {list2 : Map B}
+    -> ¬(key ∈ₘ list2)
+    -> rest1 ∩ₗ list2 =∅
+    --------------------------
+    -> ((key , value) ∷ rest1) ∩ₗ list2 =∅
+
+
+_∪ₗ_ : ∀ {B : Set} -> Map B -> Map B -> Map B
+[] ∪ₗ b = b
+((key , val) ∷ list1) ∪ₗ list2 with (key ∈ₘ? list2)
+... | no ncontains = list1 ∪ₗ ((key , val) ∷ list2)
+... | yes contains = list1 ∪ₗ list2
+
+
+-- "Hashmap"
+data IsUniqueMap {B : Set} : Map B -> Set where
+  [] : IsUniqueMap []
+  mapCons : ∀ {key : Nat} {val : B} {rest : Map B}
+    -> ¬(key ∈ₘ rest)
+    -> IsUniqueMap rest
+    --------------------------
+    -> IsUniqueMap (( key , val ) ∷ rest)
+
+
+-- "HashSet"
+data IsUniqueSet : List Nat -> Set where
+  [] : IsUniqueSet []
+  mapCons : ∀ {key : Nat} {rest : List Nat}
+    -> ¬(key ∈ rest)
+    -> IsUniqueSet rest
+    --------------------------
+    -> IsUniqueSet (key ∷ rest)
 
 {-
 data IsHashSet {A : Set} : List Nat -> Set where

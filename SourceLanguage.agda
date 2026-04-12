@@ -70,9 +70,9 @@ data sTypeMapping : Set where
 sTypingEnv = List sTypeMapping
 
 data sFunc : Set where
-  fun_on_:ₜ_⇒_:=_ : sFuncName -> sVar -> sType -> sType -> sExpr -> sFunc 
+  on_:ₜ_⇒_:=_ : sVar -> sType -> sType -> sExpr -> sFunc 
 
-sLibrary = List sFunc
+sLibrary = Map sFunc -- List (Pair sFunctionName sFunc)
 
 data sProgram : Set where -- prog Ξctx Ξcomp
   prog : sLibrary -> sLibrary -> sProgram 
@@ -110,9 +110,9 @@ record sFlowState : Set where -- Φ
     K : sStack
 
 data sArrMapping : Set where -- Δ
-  m_⇒[_,_,_,_] : sVar -> sReference -> sSandbox -> sPoison -> Nat -> sArrMapping
+  ⇒[_,_,_,_] : sReference -> sSandbox -> sPoison -> Nat -> sArrMapping
 
-sArrays = List sArrMapping
+sArrays = Map sArrMapping -- sVar -> sArrMapping
 
 record sMemoryState : Set where -- Ψ
   constructor m[_,_,_]
@@ -282,19 +282,22 @@ data _⊢_:ₜ_ : sTypingEnv -> Either sExpr sFuncName -> sType -> Set₁ where
     -> Γ ⊢ left abort :ₜ τ
 
 
-
+-- TODO fix using where?
 
 --LIBRARY -----------------------------------------------------------------
-data _↓=_ : sLibrary -> sTypingEnv -> Set where -- Ξ ↓= Γ
+data _↓=_ : (list : sLibrary) -> sTypingEnv -> Set where -- Ξ ↓= Γ
   p-empty : [] ↓= []
-  p-cons : ∀ {foo x τ1 τ2 exp lib projected}
-    -> lib ↓= projected
+  p-cons : ∀ {foo x τ1 τ2 exp projected list}
+    -> list ↓= projected
     ------------------------------------
-    ->((fun foo on x :ₜ τ1 ⇒ τ2 := exp) ∷ lib) ↓= (((right foo) :ₜ (τ1 ⇒ τ2)) ∷ projected)
+    --
+    -> (((foo , (on x :ₜ τ1 ⇒ τ2 := exp)) ∷ list) ↓= (((right (fun (name foo))) :ₜ (τ1 ⇒ τ2)) ∷ projected))
+
 
 dom : sLibrary -> List sFuncName
 dom [] = []
-dom ((fun foo on x :ₜ t1 ⇒ t2 := exp) ∷ list) = foo ∷ dom list
+dom ((foo , (on x :ₜ τ1 ⇒ τ2 := exp)) ∷ list) = (fun (name foo)) ∷ dom list
+
 
 -- NEED TO DEFINE SETS
 {-
@@ -319,8 +322,13 @@ _∪_ : ∀ {B : Set} -> HashMap Nat B -> HashMap Nat B -> HashMap Nat B
 
 
 -- Broken for now but to skip is implemented as such
-_⋈_ : sLibrary -> sLibrary -> sLibrary
-a ⋈ b = a ++ b
+data _wh_⋈_wh_≡_wh_ : (list1 : sLibrary) -> (IsUniqueMap list1) -> (list2 : sLibrary) -> (IsUniqueMap list2) -> (list : sLibrary) -> (IsUniqueMap list) -> Set where
+  [] : ∀ {list1 ulist1} -> [] wh [] ⋈ list1 wh ulist1 ≡ list1 wh ulist1
+  ⋈Cons : ∀ {key value list1 ulist1 ukey list2 ulist2 list ulist ukeyfull}
+    -> list1 wh ulist1 ⋈ list2 wh ulist2 ≡ list wh ulist
+    ->  ((key , value) ∷ list1) wh (mapCons ukey ulist1) ⋈ list2 wh ulist2 ≡ ((key , value) ∷ list) wh (mapCons ukeyfull ulist)
+
+
 
 -- again "t, typing" does not make sense
 data _⊢_ok : sTypingEnv -> sLibrary -> Set₁ where
@@ -332,7 +340,7 @@ data _⊢_ok : sTypingEnv -> sLibrary -> Set₁ where
     -> Γ ⊢ Ξ ok
     -> ((left (var x) :ₜ τ1) ∷ Γ) ⊢ left e :ₜ (τ2 ⇒⊥)
     -------------------------------
-    -> Γ ⊢ ((fun foo on x :ₜ τ1 ⇒ τ2 := e) ∷ Ξ) ok
+    -> Γ ⊢ ((foo , (on x :ₜ τ1 ⇒ τ2 := e)) ∷ Ξ) ok
 
 
 
@@ -437,24 +445,24 @@ data _⊢ₛ_:ₜ_ : sLibrary -> sArrays -> sTypingEnv -> Set where
   s-ref1 : ∀ {Ξ Δ Γ x l t n}
     ->  Ξ ⊢ₛ Δ :ₜ Γ
     --------------
-    -> Ξ ⊢ₛ m x ⇒[ l , t , normal , n ] ∷ Δ :ₜ (((left (var x)) :ₜ ref1) ∷ Γ)
+    -> Ξ ⊢ₛ (x , ⇒[ l , t , normal , n ]) ∷ Δ :ₜ (((left (var (name x))) :ₜ ref1) ∷ Γ)
   s-ref1-poison : ∀ {Ξ Δ Γ x l t n}
     ->  Ξ ⊢ₛ Δ :ₜ Γ
     --------------
-    -> Ξ ⊢ₛ m x ⇒[ l , t , poisoned , n ] ∷ Δ :ₜ Γ
+    -> Ξ ⊢ₛ (x , ⇒[ l , t , poisoned , n ]) ∷ Δ :ₜ Γ
 
 main : sName
 main = name 0
 
 -- miss bowtie (assume distinct)
-data ⊢prog_,_⊣_,_ : sLibrary -> sLibrary -> sLibrary -> sRelevant -> Set₁ where
-  t-prog : ∀ {Ξ Ξctx Ξcomp Γ}
-    -> Ξctx ⋈ Ξcomp ≡ Ξ
+data ⊢prog_wh_,_wh_⊣_wh_,_ : (list1 : sLibrary) -> (IsUniqueMap list1) -> (list2 : sLibrary) -> (IsUniqueMap list2) -> (list : sLibrary) -> (IsUniqueMap list) -> sRelevant -> Set₁ where
+  t-prog : ∀ {Ξ uΞ Ξctx uΞctx Ξcomp uΞcomp Γ}
+    -> Ξctx wh uΞctx ⋈ Ξcomp wh uΞcomp ≡ Ξ wh uΞ
     -> Ξ ↓= Γ
     -> Γ ⊢ Ξ ok
     -> Γ ⊢ right (fun main) :ₜ (ℕ ⇒ ℕ) -- this also contains main ∈ dom Γ
     ----------------------
-    -> ⊢prog Ξctx , Ξcomp ⊣ Ξ , (dom Ξcomp)
+    -> (⊢prog Ξctx wh uΞctx , Ξcomp wh uΞcomp ⊣ Ξ wh uΞ , (dom Ξcomp))
 
 data ⊢_▷_:ₜ_ : sState -> Either sExpr sFuncName -> sType -> Set₁ where
   t-runtime : ∀ {Ξ Γ Δ τ e ξ K t Hctx Hcomp}
@@ -494,55 +502,69 @@ data _▷_-[_]->_▷_ : sState -> sExpr -> sEvent -> sState -> sExpr -> Set₂ w
     ----------------------------
     -> Ω ▷ (op func (num n1) (num n2) ) -[ empty ]-> Ω ▷ (num n3)
   e-get-∈ : ∀ {t Φ x n l ρ m Ψ}
-    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (x ,  ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
     -> (bound : (l + n) ∈dom  (getHeap Ψ t))
     ----------------------------
-    -> s[ Φ , t , Ψ ] ▷ arrRead x (num n)
+    -> s[ Φ , t , Ψ ] ▷ arrRead (name x) (num n)
           -[ (get l n) , t ]->
           s[ Φ , t , Ψ ] ▷ (num (getHeapVal (getHeap Ψ t) (l + n) bound))
   e-get-∉ :  ∀ {t Φ x n l ρ m Ψ}
-    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (x ,  ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
     -> (((l + n) ∈dom  (getHeap Ψ t)) -> ⊥) -- equal to neg (¬)
     ----------------------------
-    -> s[ Φ , t , Ψ ] ▷ arrRead x (num n)  -[ (get l n) , t ]->  s[ Φ , t , Ψ ] ▷ (num 1729) --Why
+    -> s[ Φ , t , Ψ ] ▷ arrRead (name x) (num n)  -[ (get l n) , t ]->  s[ Φ , t , Ψ ] ▷ (num 1729) --Why
   e-set-∈ : ∀ {t Φ x n l ρ m Ψ v Ht' Ψ'}
-    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (x ,  ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
     -> (bound : (l + n) ∈dom  (getHeap Ψ t))
     -> Ht' ≡ setHeapVal (getHeap Ψ t) (l + n) v bound  -- Ψ.Ht[l + n <- v]
     -> Ψ' ≡ (setHeap Ψ t Ht') -- Ψ' = Ψ[Ht <- Ht']
     ----------------------------
-    -> s[ Φ , t , Ψ ] ▷ arrWrite x (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
+    -> s[ Φ , t , Ψ ] ▷ arrWrite (name x) (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
   e-set-∉ : ∀ {t Φ x n l ρ m Ψ v Ψ'}
-    -> (m x ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (x ,  ⇒[ l , t , ρ , m ]) ∈ (sMemoryState.Δ Ψ)
     -> (((l + n) ∈dom  (getHeap Ψ t)) -> ⊥) -- neg
     ----------------------------
-    -> s[ Φ , t , Ψ ] ▷ arrWrite x (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
+    -> s[ Φ , t , Ψ ] ▷ arrWrite (name x) (num n) (num v)  -[ (set l n v) , t ]->  s[ Φ , t , Ψ' ] ▷ (num v)
   e-let : ∀ {Ω e f x}
     ----------------------------
     -> Ω ▷ (lett x f e)  -[ empty ]->  Ω ▷ ((e [ f / x ]))
   e-delete : ∀ {t Φ x l m Ψ Ψ'}
-    -> (m x ⇒[ l , t , normal , m ]) ∈ (sMemoryState.Δ Ψ)
-    -> (m x ⇒[ l , t , poisoned , m ]) ∈ (sMemoryState.Δ Ψ')
+    -> (x ,  ⇒[ l , t , normal , m ]) ∈ (sMemoryState.Δ Ψ)
+    -> (x ,  ⇒[ l , t , poisoned , m ]) ∈ (sMemoryState.Δ Ψ')
     ----------------------------
-    -> s[ Φ , t , Ψ ] ▷ delete x  -[ (dealloc l) , t ]->  s[ Φ , t , Ψ' ] ▷ (num 0)
+    -> s[ Φ , t , Ψ ] ▷ delete (name x)  -[ (dealloc l) , t ]->  s[ Φ , t , Ψ' ] ▷ (num 0)
   -- TODO strongly reinvented
-  {-e-new : ∀ {t Φ x l m Ψ Ψ' n e}
+  e-new : ∀ {t Φ x l z  n e Hctx Hcomp Δ}
+    -- -> ¬ (l ∈ₘ (sMemoryState.Δ Ψ))
+    -> ¬ (z ∈ₘ (sMemoryState.Δ Ψ)) 
     ----------------------------
     -> s[ Φ , t , Ψ ] ▷ lettNew x (num n) e  -[ (alloc l n) , t ]->  s[ Φ , t , Ψ' ] ▷ e  -- so-sub
-  -}
+  
   e-ifz-true : ∀{Ω e1 e2}
     -> Ω ▷ (ifz (num 0) e1 e2 ) -[ empty ]-> Ω ▷ e1
   e-ifz-false : ∀{Ω e1 e2 n}
     -> Ω ▷ (ifz (num (suc n)) e1 e2 ) -[ empty ]-> Ω ▷ e2
-  -- TODO
-  --e-abort : ∀{Ω e2}
-  --  -> Ω ▷ abort -[ stuck ]-> Ω ▷ abort
+  e-abort : ∀{Ω}
+    -> Ω ▷ abort -[ stuck ]-> Ω ▷ abort -- slightly changed
 
 
-data  _▷_[_]-[_]->_▷_[_] : sState -> sExpr -> sEvalCtx -> sEvent
-                         -> sState -> sExpr -> sEvalCtx -> Set₂ where
+
+-- EVAL CTX
+data  _▷_[_]-[_]->ctx_▷_[_] : sState -> sEvalCtx -> sExpr -> sEvent
+                         -> sState -> sEvalCtx -> sExpr -> Set₂ where
+  e-ctx : ∀{Ω Ω' a e e' K}
+    -> Ω ▷ e -[ a ]-> Ω' ▷ e'
+    ----------------------------------------
+    -> Ω ▷ K [ e ]-[ a ]->ctx Ω' ▷ K [ e' ]
+  e-ctx-abort : ∀{Ω Ω' e K}
+    -> Ω ▷ e -[ stuck ]-> Ω' ▷ abort
+    ----------------------------------------
+    -> Ω ▷ K [ e ]-[ stuck ]->ctx Ω' ▷ K [ abort ]  
+
+
+
 -- TODO need to assum
-data  _▷_[_]-[_]->*_▷_[_] : sState -> sExpr -> sEvalCtx -> List sEvent
+data  _▷_[_]-[_]->ctx*_▷_[_] : sState -> sExpr -> sEvalCtx -> List sEvent
                          -> sState -> sExpr -> sEvalCtx -> Set₂ where
 -- TODO
 

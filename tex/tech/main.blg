@@ -1,0 +1,71 @@
+This is BibTeX, Version 0.99d (TeX Live 2026/dev/Arch Linux)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+The style file: ACM-Reference-Format.bst
+Reallocated singl_function (elt_size=8) to 100 items from 50.
+Reallocated singl_function (elt_size=8) to 100 items from 50.
+Reallocated wiz_functions (elt_size=8) to 6000 items from 3000.
+Database file #1: main.bib
+Warning--I didn't find a database entry for "ctguidelines"
+Warning--I didn't find a database entry for "kocher2019spectre"
+Warning--I didn't find a database entry for "maisuradze2018ret2spec"
+Warning--I didn't find a database entry for "horn2019zero"
+Warning--I didn't find a database entry for "patrignani2021exorcising"
+Reallocated singl_function (elt_size=8) to 100 items from 50.
+Reallocated glb_str_ptr (elt_size=8) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=8) to 20 items from 10.
+Reallocated singl_function (elt_size=8) to 100 items from 50.
+Warning--empty publisher in abate2019jour
+Warning--empty address in abate2019jour
+Warning--empty organization in arm-refman
+Warning--empty publisher in barthe2018sec
+Warning--empty address in barthe2018sec
+Warning--empty address in fabian2022automatic
+Warning--page numbers missing in both pages and numpages fields in fabian2022automatic
+Warning--empty organization in intel-refman
+Warning--empty publisher in jim2002cyclone
+Warning--empty address in jim2002cyclone
+Warning--page numbers missing in both pages and numpages fields in jim2002cyclone
+You've used 13 entries,
+            5981 wiz_defined-function locations,
+            1740 strings with 23756 characters,
+and the built_in function-call counts, 16234 in all, are:
+= -- 2003
+> -- 679
+< -- 0
++ -- 234
+- -- 227
+* -- 1275
+:= -- 1602
+add.period$ -- 64
+call.type$ -- 13
+change.case$ -- 125
+chr.to.int$ -- 13
+cite$ -- 24
+duplicate$ -- 1357
+empty$ -- 920
+format.name$ -- 271
+if$ -- 3900
+int.to.chr$ -- 2
+int.to.str$ -- 1
+missing$ -- 48
+newline$ -- 173
+num.names$ -- 91
+pop$ -- 530
+preamble$ -- 1
+purify$ -- 229
+quote$ -- 0
+skip$ -- 552
+stack$ -- 0
+substring$ -- 1023
+swap$ -- 173
+text.length$ -- 0
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 320
+warning$ -- 11
+while$ -- 56
+width$ -- 0
+write$ -- 317
+(There were 16 warnings)
